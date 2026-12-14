@@ -7,97 +7,146 @@
 <title>ROBLOX MESSENGER</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;background:#100b0d;color:white;
- font-family:Arial,sans-serif;
-}
-header{
- background:#250b12;padding:20px;
- border-bottom:2px solid #a51d35;
- text-align:center;font-size:23px;font-weight:bold;
-}
+body{margin:0;background:#100b0d;color:white;font-family:Arial}
+header{padding:22px;text-align:center;background:#250b12;
+border-bottom:2px solid #c52647;font-size:23px;font-weight:bold}
 header span{color:#ff405e}
 main{max-width:650px;margin:auto;padding:16px}
-.profile{
- background:#21151a;padding:15px;border-radius:12px;
- margin-bottom:15px;
-}
-.room{
- background:#30111a;border:1px solid #762337;
- padding:13px;border-radius:10px;margin:8px 0;
- cursor:pointer;
-}
-.room.active{background:#67182b}
-#messages{
- height:48vh;min-height:250px;overflow-y:auto;
- background:#1b1216;border-radius:12px;
- padding:12px;margin:12px 0;
-}
-.msg{background:#39202a;padding:10px;
- border-radius:10px;margin:8px 0;overflow-wrap:anywhere}
-.msg b{color:#ff6680}
-input,button{
- padding:13px;border:0;border-radius:9px;
- font-size:15px;
-}
+.panel{background:#21151a;padding:15px;border-radius:12px}
+input,button{padding:13px;border:0;border-radius:9px;font-size:15px}
 input{background:#2b2025;color:white;min-width:0}
 button{background:#c52647;color:white;font-weight:bold}
+.room{background:#30111a;padding:14px;border-radius:10px;margin:8px 0}
+.room.active{background:#67182b}
+#messages{height:48vh;min-height:250px;overflow-y:auto;background:#1b1216;border-radius:12px;padding:12px;margin:12px 0}
+.msg{background:#39202a;padding:10px;border-radius:10px;margin:8px 0;overflow-wrap:anywhere}
+.msg b{color:#ff6680}
 .send{display:flex;gap:7px}
 .send input{flex:1;width:50%}
-.small{font-size:13px;color:#c9aeb6}
+.small{font-size:12px;color:#c9aeb6}
 </style>
 </head>
 <body>
 <header>ROBLOX <span>MESSENGER</span></header>
 <main>
- <div class="profile">
-  <div>Твой ник: <b>DorsS14024</b></div>
-  <div class="small">Независимый фанатский чат. Не связан с Roblox.</div>
- </div>
+<div class="panel">
+<p>Твой ник</p>
+<input id="nickname" value="DorsS14024" maxlength="20">
+<p class="small">Независимый фанатский чат, не связанный с Roblox.</p>
+</div>
 
- <h3>Комнаты</h3>
- <div class="room active" onclick="changeRoom('Общий чат',this)">🌍 Общий чат</div>
- <div class="room" onclick="changeRoom('Друзья',this)">👥 Друзья</div>
- <div class="room" onclick="changeRoom('Игры',this)">🎮 Игры</div>
+<h3>Комнаты</h3>
+<div class="room active" data-room="Общий чат">🌍 Общий чат</div>
+<div class="room" data-room="Друзья">👥 Друзья</div>
+<div class="room" data-room="Игры">🎮 Игры</div>
 
- <h3 id="roomTitle">Общий чат</h3>
- <div id="messages">
-  <div class="msg"><b>Система</b><br>Добро пожаловать в ROBLOX MESSENGER!</div>
- </div>
+<h3 id="roomTitle">Общий чат</h3>
+<div id="messages">Подключение...</div>
 
- <div class="send">
-  <input id="message" placeholder="Напиши сообщение..." maxlength="500">
-  <button onclick="sendMessage()">➤</button>
- </div>
- <p class="small">Пока это демонстрационная версия: сообщения сохраняются только в этом браузере и не видны другим пользователям.</p>
+<div class="send">
+<input id="message" placeholder="Напиши сообщение..." maxlength="500">
+<button id="send">➤</button>
+</div>
+<p class="small" id="status">Подключаемся...</p>
+<p class="small">Не отправляй личные данные, пароли и коды.</p>
 </main>
-<script>
-let room='Общий чат';
-function changeRoom(name,el){
+
+<script type="module">
+import {createClient} from
+'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// ВСТАВЬ СВОИ ДАННЫЕ:
+const URL = 'ТВОЙ_PROJECT_URL';
+const KEY = 'ТВОЙ_PUBLISHABLE_KEY';
+
+const db = createClient(URL, KEY);
+let room = 'Общий чат';
+let channel = null;
+
+const box = document.getElementById('messages');
+const status = document.getElementById('status');
+
+function addMessage(m){
+ const item=document.createElement('div');
+ item.className='msg';
+ const nick=document.createElement('b');
+ nick.textContent=m.nickname;
+ const content=document.createElement('div');
+ content.textContent=m.content;
+ item.append(nick,content);
+ box.append(item);
+ box.scrollTop=box.scrollHeight;
+}
+
+async function load(){
+ box.textContent='Загружаем...';
+ const {data,error}=await db.from('messages')
+ .select('id,nickname,content,created_at')
+ .eq('room',room)
+ .order('created_at',{ascending:true})
+ .limit(100);
+
+ if(error){
+  box.textContent='Не удалось загрузить сообщения';
+  status.textContent=error.message;
+  return;
+ }
+ box.replaceChildren();
+ data.forEach(addMessage);
+}
+
+async function listen(){
+ if(channel) await db.removeChannel(channel);
+ channel=db.channel('chat-'+room)
+ .on('postgres_changes',{
+  event:'INSERT',schema:'public',
+  table:'messages',filter:'room=eq.'+room
+ },payload=>addMessage(payload.new))
+ .subscribe((state)=>{
+  if(state==='SUBSCRIBED')status.textContent='Чат подключён';
+  if(state==='CHANNEL_ERROR')status.textContent='Ошибка Realtime';
+ });
+}
+
+async function selectRoom(name){
  room=name;
  document.getElementById('roomTitle').textContent=name;
- document.querySelectorAll('.room').forEach(x=>x.classList.remove('active'));
- el.classList.add('active');
+ document.querySelectorAll('.room').forEach(el=>
+  el.classList.toggle('active',el.dataset.room===name));
+ await load();
+ await listen();
 }
-function sendMessage(){
- const input=document.getElementById('message');
- const value=input.value.trim();
- if(!value)return;
- const box=document.getElementById('messages');
- const msg=document.createElement('div');
- msg.className='msg';
- const nick=document.createElement('b');
- nick.textContent='DorsS14024';
- const text=document.createElement('div');
- text.textContent=value;
- msg.append(nick,text);
- box.append(msg);
- box.scrollTop=box.scrollHeight;
- input.value='';
+
+document.querySelectorAll('.room').forEach(el=>
+ el.addEventListener('click',()=>selectRoom(el.dataset.room)));
+
+async function send(){
+ const nickname=document.getElementById('nickname').value.trim();
+ const content=document.getElementById('message').value.trim();
+ if(!nickname||!content)return;
+
+ const {error}=await db.from('messages').insert({
+  nickname,content,room
+ });
+ if(error)status.textContent='Ошибка: '+error.message;
+ else document.getElementById('message').value='';
 }
+
+document.getElementById('send').addEventListener('click',send);
 document.getElementById('message').addEventListener('keydown',e=>{
- if(e.key==='Enter')sendMessage();
+ if(e.key==='Enter')send();
 });
+
+async function start(){
+ if(URL.includes('ТВОЙ_')||KEY.includes('ТВОЙ_')){
+  status.textContent='Добавь настройки Supabase в код';
+  box.textContent='Ожидаем настройки проекта';
+  return;
+ }
+ await load();
+ await listen();
+}
+start();
 </script>
 </body>
 </html>
