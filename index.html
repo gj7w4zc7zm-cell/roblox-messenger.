@@ -1,0 +1,103 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROBLOX MESSENGER</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#100b0d;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ background:#250b12;padding:20px;
+ border-bottom:2px solid #a51d35;
+ text-align:center;font-size:23px;font-weight:bold;
+}
+header span{color:#ff405e}
+main{max-width:650px;margin:auto;padding:16px}
+.profile{
+ background:#21151a;padding:15px;border-radius:12px;
+ margin-bottom:15px;
+}
+.room{
+ background:#30111a;border:1px solid #762337;
+ padding:13px;border-radius:10px;margin:8px 0;
+ cursor:pointer;
+}
+.room.active{background:#67182b}
+#messages{
+ height:48vh;min-height:250px;overflow-y:auto;
+ background:#1b1216;border-radius:12px;
+ padding:12px;margin:12px 0;
+}
+.msg{background:#39202a;padding:10px;
+ border-radius:10px;margin:8px 0;overflow-wrap:anywhere}
+.msg b{color:#ff6680}
+input,button{
+ padding:13px;border:0;border-radius:9px;
+ font-size:15px;
+}
+input{background:#2b2025;color:white;min-width:0}
+button{background:#c52647;color:white;font-weight:bold}
+.send{display:flex;gap:7px}
+.send input{flex:1;width:50%}
+.small{font-size:13px;color:#c9aeb6}
+</style>
+</head>
+<body>
+<header>ROBLOX <span>MESSENGER</span></header>
+<main>
+ <div class="profile">
+  <div>Твой ник: <b>DorsS14024</b></div>
+  <div class="small">Независимый фанатский чат. Не связан с Roblox.</div>
+ </div>
+
+ <h3>Комнаты</h3>
+ <div class="room active" onclick="changeRoom('Общий чат',this)">🌍 Общий чат</div>
+ <div class="room" onclick="changeRoom('Друзья',this)">👥 Друзья</div>
+ <div class="room" onclick="changeRoom('Игры',this)">🎮 Игры</div>
+
+ <h3 id="roomTitle">Общий чат</h3>
+ <div id="messages">
+  <div class="msg"><b>Система</b><br>Добро пожаловать в ROBLOX MESSENGER!</div>
+ </div>
+
+ <div class="send">
+  <input id="message" placeholder="Напиши сообщение..." maxlength="500">
+  <button onclick="sendMessage()">➤</button>
+ </div>
+ <p class="small">Пока это демонстрационная версия: сообщения сохраняются только в этом браузере и не видны другим пользователям.</p>
+</main>
+<script>
+let room='Общий чат';
+function changeRoom(name,el){
+ room=name;
+ document.getElementById('roomTitle').textContent=name;
+ document.querySelectorAll('.room').forEach(x=>x.classList.remove('active'));
+ el.classList.add('active');
+}
+function sendMessage(){
+ const input=document.getElementById('message');
+ const value=input.value.trim();
+ if(!value)return;
+ const box=document.getElementById('messages');
+ const msg=document.createElement('div');
+ msg.className='msg';
+ const nick=document.createElement('b');
+ nick.textContent='DorsS14024';
+ const text=document.createElement('div');
+ text.textContent=value;
+ msg.append(nick,text);
+ box.append(msg);
+ box.scrollTop=box.scrollHeight;
+ input.value='';
+}
+document.getElementById('message').addEventListener('keydown',e=>{
+ if(e.key==='Enter')sendMessage();
+});
+</script>
+</body>
+</html>
